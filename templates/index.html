@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>People Counter - Recent Events</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css"
+    rel="stylesheet"
+  />
+<style>
+  body {
+    background-color: #f4f6f9;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    padding: 20px;
+  }
+  
+  .dashboard-header {
+    background: linear-gradient(135deg, #4e73df, #224abe);
+    border-radius: 1rem;
+    color: white;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    padding: 15px 20px;
+    margin-bottom: 20px;
+  }
+  
+  .dashboard-header h2 {
+    font-weight: 700;
+    margin: 0;
+  }
+  
+  .event-badge {
+    font-size: 1rem;
+    padding: 0.4em 0.8em;
+    border-radius: 0.5rem;
+  }
+  
+  .table th,
+  .table td {
+    vertical-align: middle;
+  }
+  
+  .table-hover tbody tr:hover {
+    background-color: #f5f8fa;
+    cursor: pointer;
+  }
+  
+  .image-thumb {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;
+    border-radius: 0.5rem;
+  }
+  
+  /* Styles for lost item report */
+  .report-btn {
+    background-color: #ff6b6b;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  
+  .report-btn:hover {
+    background-color: #ff5252;
+    transform: translateY(-2px);
+  }
+  
+  .report-form {
+    display: none;
+    background-color: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    margin-top: 20px;
+    margin-bottom: 20px;
+    border-left: 4px solid #ff6b6b;
+  }
+  
+  .form-group {
+    margin-bottom: 15px;
+  }
+  
+  .form-group label {
+    font-weight: 600;
+    color: #495057;
+  }
+  
+  #custom-time-range {
+    transition: all 0.3s ease;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <!-- Dashboard Header with Time -->
+    <div class="dashboard-header">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h2><i class="bi bi-bell-fill me-2"></i>Recent Events</h2>
+        </div>
+        <div>
+          <button id="reportBtn" class="report-btn me-3">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>Lost Item
+          </button>
+          <span id="current-time" class="h5 mb-0"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lost Item Report Form (hidden by default) -->
+    <div id="reportForm" class="report-form">
+      <h4><i class="bi bi-exclamation-triangle-fill me-2"></i>Lost Item Report</h4>
+      <div class="row">
+        <div class="col-md-4">
+          <div class="form-group">
+            <label for="report-date">Date</label>
+            <input type="date" id="report-date" class="form-control" value="">
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label for="report-room">Room</label>
+            <select id="report-room" class="form-select">
+              <option value="">All Rooms</option>
+              <option value="Room 1">Room 1</option>
+              <option value="Room 2">Room 2</option>
+            </select>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label for="report-time">Time Range</label>
+            <select id="report-time" class="form-select">
+              <option value="">All Day</option>
+              <option value="morning">Morning (08:00-12:00)</option>
+              <option value="afternoon">Afternoon (12:00-17:00)</option>
+              <option value="evening">Evening (17:00-22:00)</option>
+              <option value="custom">Custom Range...</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="row" id="custom-time-range" style="display:none;">
+        <div class="col-md-6">
+          <div class="form-group">
+            <label for="report-start-time">From Time</label>
+            <input type="time" id="report-start-time" class="form-control">
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="form-group">
+            <label for="report-end-time">To Time</label>
+            <input type="time" id="report-end-time" class="form-control">
+          </div>
+        </div>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button id="cancelReport" class="btn btn-secondary">Cancel</button>
+        <button id="submitReport" class="btn btn-danger">Submit Report</button>
+      </div>
+    </div>
+
+    <!-- Events Table -->
+    <div class="card shadow-sm rounded">
+      <div class="card-body">
+        <!-- Filters -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <div>
+              <label for="filter-date" class="form-label mb-0 small text-muted">Date:</label>
+              <input type="date" id="filter-date" class="form-control form-control-sm" />
+            </div>
+            <div>
+              <label for="filter-room" class="form-label mb-0 small text-muted">Room:</label>
+              <select id="filter-room" class="form-select form-select-sm">
+                <option value="">All Rooms</option>
+                <option value="Room 1">Room 1</option>
+                <option value="Room 2">Room 2</option>
+              </select>
+            </div>
+          </div>
+          <span class="badge bg-primary rounded-pill" id="events-count">0</span>
+        </div>
+
+        <!-- Table -->
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Room</th>
+                <th scope="col">Event</th>
+                <th scope="col">Type</th>
+                <th scope="col">Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="event-table-body">
+              <!-- Events will be inserted here -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Event Detail Modal -->
+  <div class="modal fade" id="eventModal" tabindex="-1" aria-labelledby="eventModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="eventModalLabel">Event Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-md-6 mb-3 mb-md-0">
+              <img id="modal-image" src="" alt="Captured Image" class="image-thumb" />
+            </div>
+            <div class="col-md-6">
+              <div class="mb-3">
+                <h6 class="text-muted mb-1">Room</h6>
+                <p class="h5" id="modal-room"></p>
+              </div>
+              <div class="mb-3">
+                <h6 class="text-muted mb-1">Event Type</h6>
+                <p>
+                  <span class="badge event-badge bg-success IN-badge d-none">ENTRY</span>
+                  <span class="badge event-badge bg-danger OUT-badge d-none">EXIT</span>
+                </p>
+              </div>
+              <div class="mb-3">
+                <h6 class="text-muted mb-1">Type</h6>
+                <p class="h6" id="modal-type"></p>
+              </div>
+              <div class="mb-3">
+                <h6 class="text-muted mb-1">Timestamp</h6>
+                <p class="h6" id="modal-time"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let lastEventId = null;
+
+    function updateCurrentTime() {
+      const now = new Date();
+      document.getElementById('current-time').textContent = now.toLocaleString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    function convertDriveUrl(url) {
+      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (match) {
+        const fileId = match[1];
+        return `https://drive.google.com/uc?export=view&id=${fileId}`;
+      }
+      return url;
+    }
+
+    async function loadEvents() {
+      try {
+        const res = await fetch('/api/get_events');
+        const data = await res.json();
+        const filterDate = document.getElementById("filter-date").value;
+        const filterRoom = document.getElementById("filter-room").value;
+        const timeRange = document.getElementById("report-time").value;
+        
+        let filtered = data;
+
+        if (filterDate) {
+          filtered = filtered.filter(e => e.timestamp.startsWith(filterDate));
+        }
+        
+        if (filterRoom) {
+          filtered = filtered.filter(e => e.room === filterRoom);
+        }
+
+        if (timeRange) {
+          filtered = filterByTimeRange(filtered, timeRange);
+        }
+
+        updateEventList(filtered);
+      } catch (error) {
+        console.error("Error loading events:", error);
+      }
+    }
+
+    function filterByTimeRange(events, timeRange) {
+      return events.filter(event => {
+        const eventTime = new Date(event.timestamp);
+        const eventHours = eventTime.getHours();
+        const eventMinutes = eventTime.getMinutes();
+        
+        switch(timeRange) {
+          case 'morning':
+            return (eventHours > 8 || (eventHours === 8 && eventMinutes >= 0)) && 
+                   (eventHours < 12 || (eventHours === 12 && eventMinutes === 0));
+          case 'afternoon':
+            return (eventHours > 12 || (eventHours === 12 && eventMinutes >= 0)) && 
+                   (eventHours < 17 || (eventHours === 17 && eventMinutes === 0));
+          case 'evening':
+            return (eventHours > 17 || (eventHours === 17 && eventMinutes >= 0)) && 
+                   (eventHours < 22 || (eventHours === 22 && eventMinutes === 0));
+          case 'custom':
+            const startTime = document.getElementById("report-start-time").value;
+            const endTime = document.getElementById("report-end-time").value;
+            
+            if (!startTime || !endTime) return true;
+            
+            const [startHour, startMinute] = startTime.split(':').map(Number);
+            const [endHour, endMinute] = endTime.split(':').map(Number);
+            
+            const eventTotalMinutes = eventHours * 60 + eventMinutes;
+            const startTotalMinutes = startHour * 60 + startMinute;
+            const endTotalMinutes = endHour * 60 + endMinute;
+            
+            return eventTotalMinutes >= startTotalMinutes && 
+                   eventTotalMinutes <= endTotalMinutes;
+          default:
+            return true;
+        }
+      });
+    }
+
+    function updateEventList(events) {
+      const tbody = document.getElementById("event-table-body");
+      tbody.innerHTML = "";
+      document.getElementById("events-count").textContent = events.length;
+
+      events.forEach((event, index) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <th scope="row">${index + 1}</th>
+          <td>${event.room}</td>
+          <td>
+            <span class="badge ${event.event_type === 'IN' ? 'bg-success' : 'bg-danger'}">
+              ${event.event_type}
+            </span>
+          </td>
+          <td>${event.type || '-'}</td>
+          <td>${formatTimestamp(event.timestamp)}</td>
+        `;
+
+        tr.onclick = () => showModal(event);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function formatTimestamp(timestamp) {
+      const date = new Date(timestamp);
+      return date.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    function showModal(event) {
+      document.getElementById("modal-image").src = convertDriveUrl(event.image_path);
+      document.getElementById("modal-room").textContent = event.room;
+      document.getElementById("modal-type").textContent = event.type || '-';
+      document.getElementById("modal-time").textContent = formatTimestamp(event.timestamp);
+      
+      if (event.event_type === "IN") {
+        document.querySelector('.IN-badge').classList.remove('d-none');
+        document.querySelector('.OUT-badge').classList.add('d-none');
+      } else {
+        document.querySelector('.OUT-badge').classList.remove('d-none');
+        document.querySelector('.IN-badge').classList.add('d-none');
+      }
+
+      const modal = new bootstrap.Modal(document.getElementById("eventModal"));
+      modal.show();
+    }
+
+    function setupLostItemReport() {
+      const reportBtn = document.getElementById('reportBtn');
+      const reportForm = document.getElementById('reportForm');
+      const cancelReport = document.getElementById('cancelReport');
+      const reportTime = document.getElementById('report-time');
+      const customTimeRange = document.getElementById('custom-time-range');
+      const submitReport = document.getElementById('submitReport');
+
+      reportBtn.addEventListener('click', () => {
+        reportForm.style.display = reportForm.style.display === 'block' ? 'none' : 'block';
+        
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('report-date').value = today;
+      });
+      
+      cancelReport.addEventListener('click', () => {
+        reportForm.style.display = 'none';
+      });
+      
+      reportTime.addEventListener('change', (e) => {
+        customTimeRange.style.display = e.target.value === 'custom' ? 'flex' : 'none';
+      });
+      
+      submitReport.addEventListener('click', () => {
+        const reportData = {
+          date: document.getElementById('report-date').value,
+          room: document.getElementById('report-room').value,
+          timeRange: document.getElementById('report-time').value,
+          startTime: document.getElementById('report-start-time').value,
+          endTime: document.getElementById('report-end-time').value,
+        };
+        
+        console.log('Lost item report submitted:', reportData);
+        alert('Lost item report submitted successfully! Our team will review the footage.');
+        
+        reportForm.style.display = 'none';
+        
+        if (reportData.date) {
+          document.getElementById('filter-date').value = reportData.date;
+        }
+        if (reportData.room) {
+          document.getElementById('filter-room').value = reportData.room;
+        }
+        
+        loadEvents();
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById("filter-date").value = today;
+      document.getElementById("report-date").value = today;
+      
+      document.getElementById("report-start-time").value = "08:00";
+      document.getElementById("report-end-time").value = "22:00";
+      
+      document.getElementById("filter-date").addEventListener("change", () => loadEvents());
+      document.getElementById("filter-room").addEventListener("change", () => loadEvents());
+
+      loadEvents();
+      updateCurrentTime();
+      setupLostItemReport();
+      
+      setInterval(updateCurrentTime, 1000);
+      setInterval(loadEvents, 5000);
+    });
+  </script>
+</body>
+</html>
